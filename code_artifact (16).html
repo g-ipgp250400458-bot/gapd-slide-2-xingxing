@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小班教学课件 - 《星星》</title>
+    <!-- 引入 Tailwind CSS 进行现代且自适应的样式布局 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts - Inter & Playful Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Fredoka+One&display=swap" rel="stylesheet">
+    <!-- 引入 Tone.js 用于安全、纯前端的音效交互（无外部音频URL依赖） -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- 引入 Canvas Confetti 用于庆祝特效 -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'ZCOOL KuaiLe', 'Fredoka One', system-ui, -apple-system, sans-serif;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .text-playful {
+            font-family: 'ZCOOL KuaiLe', cursive;
+        }
+        /* 自定义闪烁星空 */
+        .star-blink {
+            animation: pulseStar 1.5s infinite alternate ease-in-out;
+        }
+        @keyframes pulseStar {
+            0% { transform: scale(0.8); opacity: 0.4; }
+            100% { transform: scale(1.2); opacity: 1; }
+        }
+        /* 卡片翻转效果 */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        /* 趣味气泡弹跳 */
+        .bubble-bounce {
+            animation: bubbleBounce 4s infinite ease-in-out;
+        }
+        @keyframes bubbleBounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-10px) scale(1.03); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-blue-50 to-indigo-100 min-h-screen flex flex-col justify-between transition-all duration-1000">
+
+    <!-- 顶部状态栏与导航进度 -->
+    <header class="w-full max-w-5xl mx-auto px-4 pt-4 md:pt-6 z-10">
+        <div class="bg-white/80 backdrop-blur-md rounded-2xl shadow-md p-4 flex flex-wrap items-center justify-between gap-3 border border-white/50">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl">⭐</span>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold text-indigo-900 tracking-wide text-playful">小学语文：《星星》</h1>
+                    <p class="text-xs md:text-sm text-indigo-500 font-sans">生动趣味互动电子多媒体课件</p>
+                </div>
+            </div>
+            
+            <!-- 关灯按钮，常驻顶部以方便老师在任何时候演示星空 -->
+            <button id="globalLightBtn" onclick="toggleGlobalLight()" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 shadow-md">
+                <span id="lightIcon">💡</span> <span id="lightText">关掉教室灯</span>
+            </button>
+        </div>
+
+        <!-- 进度小星星导航 -->
+        <div class="mt-4 bg-white/40 p-2 rounded-2xl flex justify-between items-center gap-2 max-w-2xl mx-auto border border-white/20">
+            <button onclick="goToSlide(1)" class="nav-dot w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm bg-indigo-500 text-white transition-all shadow" data-slide="1">1</button>
+            <div class="h-1 bg-indigo-300 flex-1 rounded-full"></div>
+            <button onclick="goToSlide(2)" class="nav-dot w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm bg-white text-indigo-700 hover:bg-indigo-100 transition-all" data-slide="2">2</button>
+            <div class="h-1 bg-indigo-300 flex-1 rounded-full"></div>
+            <button onclick="goToSlide(3)" class="nav-dot w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm bg-white text-indigo-700 hover:bg-indigo-100 transition-all" data-slide="3">3</button>
+            <div class="h-1 bg-indigo-300 flex-1 rounded-full"></div>
+            <button onclick="goToSlide(4)" class="nav-dot w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm bg-white text-indigo-700 hover:bg-indigo-100 transition-all" data-slide="4">4</button>
+            <div class="h-1 bg-indigo-300 flex-1 rounded-full"></div>
+            <button onclick="goToSlide(5)" class="nav-dot w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm bg-white text-indigo-700 hover:bg-indigo-100 transition-all" data-slide="5">5</button>
+        </div>
+    </header>
+
+    <!-- 关灯效果遮罩 -->
+    <div id="classroomDarkness" class="fixed inset-0 bg-black/90 pointer-events-none opacity-0 transition-opacity duration-1000 z-40 flex items-center justify-center">
+        <div class="text-center text-white/40 select-none text-xl p-4">
+            <span class="text-4xl block mb-2">✨ 教室的灯关上啦 ✨</span>
+            <span>看！窗外的星星变得格外明亮了呢...</span>
+        </div>
+    </div>
+
+    <!-- 课件主体区 -->
+    <main class="flex-grow w-full max-w-5xl mx-auto px-4 py-6 flex items-center justify-center z-10">
+        
+        <!-- =================== SLIDE 1: 窗外奇妙星夜 (导入与提问) =================== -->
+        <section id="slide-1" class="slide-pane w-full grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div class="bg-white/80 backdrop-blur-md p-6 rounded-3xl shadow-xl border border-white/50 flex flex-col justify-center h-full">
+                <span class="bg-amber-100 text-amber-700 font-bold px-3 py-1 rounded-full text-sm w-max mb-3">🌅 晨光到夜晚</span>
+                <h2 class="text-3xl font-extrabold text-slate-800 leading-snug mb-4 text-playful">早上笑声悄悄散去，<br><span class="text-indigo-600">夜晚来临了...</span></h2>
+                <p class="text-slate-600 mb-6 text-lg">老师引导提问：<br><strong class="text-indigo-700">“孩子们，打开窗户，你们在美丽的夜空里看到了什么呀？”</strong></p>
+                
+                <div class="flex flex-wrap gap-3">
+                    <button onclick="toggleDayNight()" class="bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold py-3 px-6 rounded-2xl shadow-lg hover:brightness-105 active:scale-95 transition-all text-lg flex items-center gap-2">
+                        <span>🌓</span> <span id="dayNightBtnText">让夜幕降临</span>
+                    </button>
+                    <button onclick="playTwinkleSound()" class="bg-white hover:bg-slate-50 border-2 border-indigo-200 text-indigo-700 font-bold py-3 px-6 rounded-2xl shadow active:scale-95 transition-all text-lg flex items-center gap-2">
+                        <span>🎵</span> 播放星星亮晶晶音效
+                    </button>
+                </div>
+            </div>
+
+            <!-- 右侧互动窗户 -->
+            <div class="relative w-full h-[350px] md:h-[400px] rounded-3xl overflow-hidden shadow-2xl border-8 border-amber-900 bg-sky-200 transition-all duration-1000" id="windowContainer">
+                <!-- 白天天空背景元素 -->
+                <div id="dayBg" class="absolute inset-0 bg-gradient-to-b from-sky-300 to-cyan-100 transition-all duration-1000 z-10 flex flex-col justify-between p-6">
+                    <div class="flex justify-between items-start">
+                        <!-- 太阳 -->
+                        <div class="w-16 h-16 bg-amber-400 rounded-full shadow-lg shadow-amber-300/50 animate-pulse"></div>
+                        <!-- 云朵 -->
+                        <div class="w-24 h-10 bg-white rounded-full relative shadow-md opacity-90 mt-4 animate-bounce"></div>
+                    </div>
+                    <div class="text-center text-sky-800 text-lg font-bold pb-4">
+                        🏫 早上：充满欢声笑语的课室
+                    </div>
+                </div>
+
+                <!-- 夜晚星空背景元素 -->
+                <div id="nightBg" class="absolute inset-0 bg-gradient-to-b from-slate-950 via-indigo-950 to-slate-900 transition-all duration-1000 z-0 opacity-0 flex flex-col justify-between p-6 overflow-hidden">
+                    <!-- 闪烁的小星星 -->
+                    <div class="absolute top-10 left-12 text-2xl star-blink" style="animation-delay: 0.1s">⭐</div>
+                    <div class="absolute top-1/4 right-16 text-3xl star-blink" style="animation-delay: 0.6s">⭐</div>
+                    <div class="absolute top-1/2 left-20 text-xl star-blink" style="animation-delay: 1.2s">🌟</div>
+                    <div class="absolute bottom-1/3 right-1/3 text-2xl star-blink" style="animation-delay: 1.8s">⭐</div>
+                    <div class="absolute top-16 left-1/2 text-2xl star-blink" style="animation-delay: 0.4s">🌟</div>
+                    <!-- 月亮 -->
+                    <div class="absolute top-8 right-8 w-16 h-16 bg-yellow-200 rounded-full shadow-lg shadow-yellow-200/50 flex items-center justify-center text-2xl">🌙</div>
+                    
+                    <div class="mt-auto text-center text-yellow-100 text-lg font-bold pb-4 z-10">
+                        🌌 夜晚：天空缀满了闪烁的星星...
+                    </div>
+                </div>
+
+                <!-- 窗框玻璃格子装饰 -->
+                <div class="absolute inset-0 border-y-2 border-amber-950/20 flex z-20 pointer-events-none">
+                    <div class="w-1/2 border-r-4 border-amber-900/40"></div>
+                    <div class="w-1/2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================== SLIDE 2: 星星家族连连猜 (星象匹配) =================== -->
+        <section id="slide-2" class="slide-pane w-full hidden flex-col gap-6">
+            <div class="bg-white/80 backdrop-blur-md p-6 rounded-3xl shadow-xl border border-white/50 text-center max-w-3xl mx-auto w-full">
+                <span class="bg-purple-100 text-purple-700 font-bold px-3 py-1 rounded-full text-sm w-max">🧩 星星连连看</span>
+                <h2 class="text-3xl font-extrabold text-slate-800 mt-2 mb-4 text-playful">连一连，猜一猜！</h2>
+                <p class="text-slate-600 text-base md:text-lg">
+                    星空中出现三种不同排列的星星图案。哪一个像是<span class="text-sky-600 font-bold">爸爸星</span>？哪一个像是<span class="text-pink-600 font-bold">妈妈星</span>？哪一个像是<span class="text-amber-500 font-bold">宝宝星（自己）</span>呢？
+                </p>
+            </div>
+
+            <!-- 星星卡片与分类器区域 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full mt-4">
+                <!-- 图案 A: 挺拔坚毅星象 (爸爸) -->
+                <div class="bg-slate-900 border-4 border-indigo-400 p-6 rounded-3xl flex flex-col items-center justify-between shadow-xl min-h-[280px]">
+                    <div class="text-center">
+                        <span class="text-xs bg-indigo-900 text-indigo-200 px-2.5 py-1 rounded-full uppercase tracking-wider font-bold">图案 A</span>
+                    </div>
+                    <!-- 星象矢量 -->
+                    <div class="my-4 animate-pulse">
+                        <svg class="w-28 h-28 text-sky-400" viewBox="0 0 100 100" fill="currentColor">
+                            <!-- 绘制高大宽厚的折线连接 -->
+                            <line x1="20" y1="80" x2="50" y2="20" stroke="lightblue" stroke-width="3" />
+                            <line x1="50" y1="20" x2="80" y2="80" stroke="lightblue" stroke-width="3" />
+                            <line x1="20" y1="80" x2="80" y2="80" stroke="lightblue" stroke-width="3" />
+                            <circle cx="50" cy="20" r="8" fill="#38bdf8" />
+                            <circle cx="20" cy="80" r="8" fill="#38bdf8" />
+                            <circle cx="80" cy="80" r="8" fill="#38bdf8" />
+                        </svg>
+                        <p class="text-xs text-sky-300 mt-2 text-center font-sans">高大宽厚，像高山一样的形状</p>
+                    </div>
+                    <!-- 答案选择 -->
+                    <div class="w-full flex flex-col gap-2">
+                        <button onclick="checkGuess('A', '爸爸')" class="guess-btn-A bg-sky-600 hover:bg-sky-500 text-white font-bold py-2 px-4 rounded-xl active:scale-95 transition-all text-sm">这个是“爸爸”</button>
+                        <button onclick="checkGuess('A', '妈妈')" class="guess-btn-A bg-pink-600 hover:bg-pink-500 text-white font-bold py-2 px-4 rounded-xl active:scale-95 transition-all text-sm">这个是“妈妈”</button>
+                        <button onclick="checkGuess('A', '自己')" class="guess-btn-A bg-amber-500 hover:bg-amber-400 text-white font-bold py-2 px-4 rounded-xl active:scale-95 transition-all text-sm">这个是“自己”</button>
+                    </div>
+                </div>
+
+                <!-- 图案 B: 温柔弯弯星象 (妈妈) -->
+                <div class="bg-slate-900 border-4 border-indigo-400 p-6 rounded-3xl flex flex-col items-center justify-between shadow-xl min-h-[280px]">
+                    <div class="text-center">
+                        <span class="text-xs bg-indigo-900 text-indigo-200 px-2.5 py-1 rounded-full uppercase tracking-wider font-bold">图案 B</span>
+                    </div>
+                    <!-- 星象矢量 -->
+                    <div class="my-4 animate-pulse">
+                        <svg class="w-28 h-28 text-pink-400" viewBox="0 0 100 100" fill="currentColor">
+                            <!-- 绘制微弧线 -->
+                            <path d="M15,50 Q50,90 85,50" fill="none" stroke="pink" stroke-width="3" />
+                            <circle cx="15" cy="50" r="8" fill="#f472b6" />
+                            <circle cx="50" cy="74" r="8" fill="#f472b6" />
+                            <circle cx="85" cy="50" r="8" fill="#f472b6" />
+                        </svg>
+                        <p class="text-xs text-pink-300 mt-2 text-center font-sans">温柔优美，像摇篮一样的弧形</p>
+                    </div>
+                    <!-- 答案选择 -->
+                    <div class="w-full flex flex-col gap-2">
+                        <button onclick="checkGuess('B', '爸爸')" class="guess-btn-B bg-sky-600 hover:bg-sky-500 text-white font-bold py-2 px-4 rounded-xl active:scale-95 transition-all text-sm">这个是“爸爸”</button>
+                        <button onclick="checkGuess('B', '妈妈')" class="guess-btn-B bg-pink-600 hover:bg-pink-500 text-white font-bold py-2 px-4 rounded-xl active:scale-95 transition-all text-sm">这个是“妈妈”</button>
+                        <button onclick="checkGuess('B', '自己')" class="guess-btn-B bg-amber-500 hover:bg-amber-400 text-white font-bold py-2 px-4 rounded-xl active:scale-95 transition-all text-sm">这个是“自己”</button>
+                    </div>
+                </div>
+
+                <!-- 图案 C: 活泼俏皮星象 (自己) -->
+                <div class="bg-slate-900 border-4 border-indigo-400 p-6 rounded-3xl flex flex-col items-center justify-between shadow-xl min-h-[280px]">
+                    <div class="text-center">
+                        <span class="text-xs bg-indigo-900 text-indigo-200 px-2.5 py-1 rounded-full uppercase tracking-wider font-bold">图案 C</span>
+                    </div>
+                    <!-- 星象矢量 -->
+                    <div class="my-4 animate-pulse">
+                        <svg class="w-28 h-28 text-amber-400" viewBox="0 0 100 100" fill="currentColor">
+                            <!-- 绘制环绕中心的小星星 -->
+                            <circle cx="50" cy="50" r="6" fill="#fbbf24" />
+                            <circle cx="25" cy="25" r="5" fill="#fbbf24" opacity="0.6" />
+                            <circle cx="75" cy="25" r="5" fill="#fbbf24" opacity="0.6" />
+                            <circle cx="25" cy="75" r="5" fill="#fbbf24" opacity="0.6" />
+                            <circle cx="75" cy="75" r="5" fill="#fbbf24" opacity="0.6" />
+                            <line x1="50" y1="50" x2="25" y2="25" stroke="gold" stroke-width="2" stroke-dasharray="3" />
+                            <line x1="50" y1="50" x2="75" y2="25" stroke="gold" stroke-width="2" stroke-dasharray="3" />
+                            <line x1="50" y1="50" x2="25" y2="75" stroke="gold" stroke-width="2" stroke-dasharray="3" />
+                            <line x1="50" y1="50" x2="75" y2="75" stroke="gold" stroke-width="2" stroke-dasharray="3" />
+                        </svg>
+                        <p class="text-xs text-amber-300 mt-2 text-center font-sans">活泼可爱，像蹦蹦跳跳的小火花</p>
+                    </div>
+                    <!-- 答案选择 -->
+                    <div class="w-full flex flex-col gap-2">
+                        <button onclick="checkGuess('C', '爸爸')" class="guess-btn-C bg-sky-600 hover:bg-sky-500 text-white font-bold py-2 px-4 rounded-xl active:scale-95 transition-all text-sm">这个是“爸爸”</button>
+                        <button onclick="checkGuess('C', '妈妈')" class="guess-btn-C bg-pink-600 hover:bg-pink-500 text-white font-bold py-2 px-4 rounded-xl active:scale-95 transition-all text-sm">这个是“妈妈”</button>
+                        <button onclick="checkGuess('C', '自己')" class="guess-btn-C bg-amber-500 hover:bg-amber-400 text-white font-bold py-2 px-4 rounded-xl active:scale-95 transition-all text-sm">这个是“自己”</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 解释性谈话提示 -->
+            <div id="guessResultMsg" class="bg-amber-50 border-2 border-amber-200 p-4 rounded-2xl text-slate-700 text-center font-sans mt-2 max-w-2xl mx-auto hidden animate-bounce">
+                🎉 <span class="font-bold text-amber-800">真棒！</span> 你的想象力真丰富！爸爸妈妈和我，紧紧贴在一起，真是一家人呀！
+            </div>
+        </section>
+
+        <!-- =================== SLIDE 3: 倾听大星空 (专心聆听与思考) =================== -->
+        <section id="slide-3" class="slide-pane w-full hidden grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div class="bg-white/80 backdrop-blur-md p-6 rounded-3xl shadow-xl border border-white/50 flex flex-col justify-center h-full">
+                <span class="bg-blue-100 text-blue-700 font-bold px-3 py-1 rounded-full text-sm w-max mb-3">👂 听一听，说一说</span>
+                <h2 class="text-3xl font-extrabold text-slate-800 mb-4 text-playful">听课文，找星星</h2>
+                <p class="text-slate-600 mb-6 text-base md:text-lg">
+                    请小朋友们<strong>闭上眼睛，安静地倾听</strong>老师朗读课文。<br><br>
+                    朗读结束以后，点一点下面你们在儿歌里<strong class="text-indigo-600">听到了哪些好朋友的声音</strong>呢？
+                </p>
+
+                <!-- 虚拟教师朗读器 -->
+                <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-2xl flex items-center gap-4 mb-6">
+                    <button onclick="simulateTeacherRead()" class="w-14 h-14 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full flex items-center justify-center text-2xl shadow-lg active:scale-95 transition-all flex-shrink-0">
+                        🔊
+                    </button>
+                    <div>
+                        <span class="font-bold text-indigo-900 block text-lg">老师准备朗读咯！</span>
+                        <span class="text-indigo-500 text-sm" id="readStatus">点击左侧喇叭，开启静心倾听之旅</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧卡片：你听到了什么 -->
+            <div class="bg-slate-900 p-6 rounded-3xl shadow-2xl border-4 border-indigo-950 min-h-[350px] flex flex-col justify-between">
+                <div>
+                    <h3 class="text-xl font-bold text-white text-center mb-6 text-playful">🌟 宝贝听力星测试 🌟</h3>
+                    <p class="text-slate-400 text-sm text-center mb-4">听到什么词语了？点击以下发光的能量星：</p>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <button onclick="selectKeyword('星星', true)" class="hear-opt bg-slate-800 hover:bg-slate-700 text-white border-2 border-slate-700 p-4 rounded-2xl flex flex-col items-center gap-2 active:scale-95 transition-all">
+                            <span class="text-3xl">⭐</span>
+                            <span class="font-bold">星星</span>
+                        </button>
+                        <button onclick="selectKeyword('爸爸', true)" class="hear-opt bg-slate-800 hover:bg-slate-700 text-white border-2 border-slate-700 p-4 rounded-2xl flex flex-col items-center gap-2 active:scale-95 transition-all">
+                            <span class="text-3xl">👨</span>
+                            <span class="font-bold">爸爸</span>
+                        </button>
+                        <button onclick="selectKeyword('妈妈', true)" class="hear-opt bg-slate-800 hover:bg-slate-700 text-white border-2 border-slate-700 p-4 rounded-2xl flex flex-col items-center gap-2 active:scale-95 transition-all">
+                            <span class="text-3xl">👩</span>
+                            <span class="font-bold">妈妈</span>
+                        </button>
+                        <button onclick="selectKeyword('大象', false)" class="hear-opt bg-slate-800 hover:bg-slate-700 text-white border-2 border-slate-700 p-4 rounded-2xl flex flex-col items-center gap-2 active:scale-95 transition-all">
+                            <span class="text-3xl">🐘</span>
+                            <span class="font-bold">大象</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-6 text-center text-yellow-300 font-bold" id="hearFeedback">
+                    期待你的回答... ✨
+                </div>
+            </div>
+        </section>
+
+        <!-- =================== SLIDE 4: 听到词语做动作 (专注大闯关) =================== -->
+        <section id="slide-4" class="slide-pane w-full hidden flex-col gap-6">
+            <div class="bg-white/80 backdrop-blur-md p-6 rounded-3xl shadow-xl border border-white/50 text-center max-w-4xl mx-auto w-full">
+                <span class="bg-green-100 text-green-700 font-bold px-3 py-1 rounded-full text-sm w-max">🎮 专注力超级大比拼</span>
+                <h2 class="text-3xl font-extrabold text-slate-800 mt-2 mb-2 text-playful">动作大挑战！</h2>
+                <p class="text-slate-600 text-sm md:text-base">
+                    老师一边朗读，小朋友要一边看课文。听到哪个字，就要快速做出它专属的动作哦！
+                </p>
+                <!-- 动作配对指示 -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+                    <div class="bg-sky-50 border border-sky-100 p-3 rounded-2xl flex items-center justify-center gap-2">
+                        <span class="text-2xl">👨 爸爸</span> <span class="bg-sky-500 text-white text-xs px-2 py-1 rounded-md font-bold">👏 拍拍手</span>
+                    </div>
+                    <div class="bg-pink-50 border border-pink-100 p-3 rounded-2xl flex items-center justify-center gap-2">
+                        <span class="text-2xl">👩 妈妈</span> <span class="bg-pink-500 text-white text-xs px-2 py-1 rounded-md font-bold">🙋 举起手</span>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-100 p-3 rounded-2xl flex items-center justify-center gap-2">
+                        <span class="text-2xl">👶 我</span> <span class="bg-amber-500 text-white text-xs px-2 py-1 rounded-md font-bold">🙆 摸摸自己</span>
+                    </div>
+                    <div class="bg-indigo-50 border border-indigo-100 p-3 rounded-2xl flex items-center justify-center gap-2">
+                        <span class="text-2xl">⭐ 星星</span> <span class="bg-indigo-500 text-white text-xs px-2 py-1 rounded-md font-bold">👆 指指天</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 课文展示 + 游戏互动面板 -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 w-full items-stretch">
+                <!-- 课文卡片 (占用 7/12) -->
+                <div class="md:col-span-7 bg-white/95 p-6 rounded-3xl shadow-xl border border-indigo-100 flex flex-col justify-between min-h-[350px]">
+                    <div class="text-center">
+                        <h3 class="text-3xl font-extrabold text-indigo-900 mb-6 tracking-widest text-playful">🌟 星星 🌟</h3>
+                        
+                        <div class="space-y-4 text-xl md:text-2xl font-semibold text-slate-800 leading-relaxed tracking-wider">
+                            <p id="line-1" class="py-1 px-3 rounded-xl transition-all duration-300">
+                                天上 <span class="keyword bg-yellow-100 text-yellow-700 px-1 rounded hover:scale-105 inline-block cursor-pointer" onclick="testTrigger('星星')">星星</span> 那么多。
+                            </p>
+                            <p id="line-2" class="py-1 px-3 rounded-xl transition-all duration-300">
+                                这一颗我 <span class="keyword bg-pink-100 text-pink-700 px-1 rounded hover:scale-105 inline-block cursor-pointer" onclick="testTrigger('妈妈')">妈妈</span>，
+                            </p>
+                            <p id="line-3" class="py-1 px-3 rounded-xl transition-all duration-300">
+                                那一颗我 <span class="keyword bg-sky-100 text-sky-700 px-1 rounded hover:scale-105 inline-block cursor-pointer" onclick="testTrigger('爸爸')">爸爸</span>，
+                            </p>
+                            <p id="line-4" class="py-1 px-3 rounded-xl transition-all duration-300">
+                                中间的一颗是 <span class="keyword bg-amber-100 text-amber-700 px-1 rounded hover:scale-105 inline-block cursor-pointer" onclick="testTrigger('我')">我</span>。
+                            </p>
+                            <div class="w-16 h-[2px] bg-indigo-100 mx-auto my-3"></div>
+                            <p id="line-5" class="py-1 px-3 rounded-xl transition-all duration-300">
+                                三颗 <span class="keyword bg-yellow-100 text-yellow-700 px-1 rounded hover:scale-105 inline-block cursor-pointer" onclick="testTrigger('星星')">星星</span> 靠得那样近，
+                            </p>
+                            <p id="line-6" class="py-1 px-3 rounded-xl transition-all duration-300 text-indigo-600 font-extrabold animate-pulse">
+                                那样亲，
+                            </p>
+                            <p id="line-7" class="py-1 px-3 rounded-xl transition-all duration-300">
+                                三颗 <span class="keyword bg-yellow-100 text-yellow-700 px-1 rounded hover:scale-105 inline-block cursor-pointer" onclick="testTrigger('星星')">星星</span> 那样明。
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center mt-6">
+                        <button onclick="startAutoHighlight()" class="bg-gradient-to-r from-indigo-600 to-indigo-800 text-white font-bold py-3 px-8 rounded-2xl shadow hover:brightness-110 active:scale-95 transition-all text-base md:text-lg flex items-center justify-center gap-2 mx-auto">
+                            <span>🎮</span> 开启领读游戏模式
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 动作反馈模拟器 (占用 5/12) -->
+                <div class="md:col-span-5 bg-indigo-950 text-white p-6 rounded-3xl shadow-xl flex flex-col justify-between min-h-[350px]">
+                    <div class="text-center">
+                        <span class="text-xs bg-indigo-900 text-indigo-300 font-bold px-3 py-1 rounded-full">动作模拟反馈器</span>
+                        <h4 class="text-xl font-bold mt-3 mb-6 text-yellow-300 text-playful">课堂大挑战进度</h4>
+                        
+                        <!-- 动态显示的当前目标 -->
+                        <div class="bg-indigo-900/60 rounded-2xl p-6 border border-indigo-800/80 mb-6">
+                            <span class="text-slate-400 text-xs block mb-2 uppercase">当前听到的词语是</span>
+                            <span id="gameCurrentKeyword" class="text-4xl font-black text-amber-300 tracking-wider transition-transform duration-300 inline-block">- 空闲中 -</span>
+                        </div>
+
+                        <!-- 老师控制区域：点击触发学生做动作 -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="simulateKeywordDetection('爸爸')" class="bg-slate-800 hover:bg-slate-700 border border-indigo-700 p-3 rounded-2xl text-xs flex flex-col items-center gap-1 active:scale-95 transition-all">
+                                <span>👏 拍拍手</span>
+                                <span class="font-bold">触发"爸爸"</span>
+                            </button>
+                            <button onclick="simulateKeywordDetection('妈妈')" class="bg-slate-800 hover:bg-slate-700 border border-indigo-700 p-3 rounded-2xl text-xs flex flex-col items-center gap-1 active:scale-95 transition-all">
+                                <span>🙋 举起手</span>
+                                <span class="font-bold">触发"妈妈"</span>
+                            </button>
+                            <button onclick="simulateKeywordDetection('我')" class="bg-slate-800 hover:bg-slate-700 border border-indigo-700 p-3 rounded-2xl text-xs flex flex-col items-center gap-1 active:scale-95 transition-all">
+                                <span>🙆 摸自我</span>
+                                <span class="font-bold">触发"我"</span>
+                            </button>
+                            <button onclick="simulateKeywordDetection('星星')" class="bg-slate-800 hover:bg-slate-700 border border-indigo-700 p-3 rounded-2xl text-xs flex flex-col items-center gap-1 active:scale-95 transition-all">
+                                <span>👆 指天空</span>
+                                <span class="font-bold">触发"星星"</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 引导文字 -->
+                    <div id="actionHint" class="text-xs text-indigo-300 text-center bg-indigo-900/40 p-2 rounded-xl mt-4">
+                        老师点击相应按钮，引导孩子们做出对应的身体姿势吧！
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================== SLIDE 5: 闪亮第四颗星 (想象力与表达) =================== -->
+        <section id="slide-5" class="slide-pane w-full hidden grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <!-- 左侧提问与互动 -->
+            <div class="bg-white/80 backdrop-blur-md p-6 rounded-3xl shadow-xl border border-white/50 flex flex-col justify-center h-full">
+                <span class="bg-amber-100 text-amber-700 font-bold px-3 py-1 rounded-full text-sm w-max mb-3">💫 奇思妙想连连看</span>
+                <h2 class="text-3xl font-extrabold text-slate-800 mb-4 text-playful">如果再多一颗星...</h2>
+                <p class="text-slate-600 mb-4 text-base md:text-lg">
+                    老师温馨提问：<br>
+                    <strong class="text-indigo-800">“如果夜空中，再多飞来一颗闪亮的小星星，她会代表谁呢？”</strong>
+                </p>
+                <p class="text-slate-500 text-sm mb-6">
+                    点击下方选项或者在右侧直接输入，生成专属的第四颗星星！大家来说一说“为什么”吧（无标准答案，尽情表达）。
+                </p>
+
+                <!-- 备选选项快速生成 -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="generateFourthStar('爷爷', '👴')" class="bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold py-2.5 px-4 rounded-xl text-sm transition-all active:scale-95">👴 爷爷</button>
+                    <button onclick="generateFourthStar('奶奶', '👵')" class="bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-800 font-bold py-2.5 px-4 rounded-xl text-sm transition-all active:scale-95">👵 奶奶</button>
+                    <button onclick="generateFourthStar('姐姐', '👧')" class="bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 font-bold py-2.5 px-4 rounded-xl text-sm transition-all active:scale-95">👧 姐姐</button>
+                    <button onclick="generateFourthStar('哥哥', '👦')" class="bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold py-2.5 px-4 rounded-xl text-sm transition-all active:scale-95">👦 哥哥</button>
+                    <button onclick="generateFourthStar('妹妹', '👶')" class="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 font-bold py-2.5 px-4 rounded-xl text-sm transition-all active:scale-95">👶 妹妹</button>
+                    <button onclick="generateFourthStar('小狗', '🐶')" class="bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold py-2.5 px-4 rounded-xl text-sm transition-all active:scale-95">🐶 宠物</button>
+                </div>
+
+                <!-- 自定义输入框 -->
+                <div class="mt-4 flex gap-2">
+                    <input type="text" id="customStarInput" placeholder="输入其他家人或词语..." class="flex-grow bg-slate-100 border-2 border-indigo-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:border-indigo-500 transition-all font-sans">
+                    <button onclick="generateCustomStar()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition-all active:scale-95">确认飞上天</button>
+                </div>
+            </div>
+
+            <!-- 右侧深邃夜空：动态展示第四颗星 -->
+            <div class="bg-slate-950 p-6 rounded-3xl shadow-2xl border-4 border-slate-900 min-h-[350px] relative overflow-hidden flex flex-col justify-between">
+                <!-- 原有的三颗星星 -->
+                <div class="absolute top-10 left-12 flex flex-col items-center">
+                    <span class="text-2xl animate-pulse">👨⭐</span>
+                    <span class="text-slate-400 text-xs">爸爸星</span>
+                </div>
+                <div class="absolute top-10 right-12 flex flex-col items-center">
+                    <span class="text-2xl animate-pulse">👩⭐</span>
+                    <span class="text-slate-400 text-xs">妈妈星</span>
+                </div>
+                <div class="absolute top-[40%] left-[30%] flex flex-col items-center">
+                    <span class="text-2xl animate-pulse">👶⭐</span>
+                    <span class="text-slate-400 text-xs">自己星</span>
+                </div>
+
+                <!-- 第四颗星占位区 -->
+                <div class="flex-grow flex items-center justify-center relative mt-16">
+                    <div id="starPlaceholder" class="border-2 border-dashed border-indigo-800 p-8 rounded-full text-center text-indigo-400 max-w-[200px]">
+                        🌌 等待飞来第四颗星...
+                    </div>
+
+                    <!-- 动态生成的第四颗星星 -->
+                    <div id="newFourthStar" class="hidden absolute flex flex-col items-center transition-all duration-1000 transform scale-0">
+                        <div class="relative bubble-bounce">
+                            <!-- 魔法光圈背景 -->
+                            <div class="absolute inset-0 bg-yellow-400/40 rounded-full filter blur-xl animate-ping"></div>
+                            <!-- 黄金五角星 SVG -->
+                            <svg class="w-32 h-32 text-yellow-300 drop-shadow-[0_0_15px_rgba(253,224,71,0.8)]" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 .587l3.668 7.431 8.2 1.191-5.934 5.787 1.4 8.168L12 18.896l-7.334 3.857 1.4-8.168L.132 9.209l8.2-1.191L12 .587z"/>
+                            </svg>
+                            <!-- 星星中央Emoji -->
+                            <span id="starEmoji" class="absolute inset-0 flex items-center justify-center text-4xl mt-1">👴</span>
+                        </div>
+                        <div class="mt-4 bg-white/15 backdrop-blur-md px-5 py-1.5 rounded-full border border-white/20 shadow-md">
+                            <span id="starName" class="text-yellow-200 font-extrabold text-xl tracking-wider text-playful">爷爷星</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center text-yellow-300/80 text-xs z-10 bg-indigo-950/80 p-2 rounded-xl mt-auto">
+                    “第四颗星星，会闪烁在谁的身旁呢？” 表达无标准，鼓励大胆发言！
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 底部控制栏 -->
+    <footer class="w-full max-w-5xl mx-auto px-4 pb-6 z-10">
+        <div class="bg-white/80 backdrop-blur-md rounded-2xl shadow-md p-4 flex justify-between items-center border border-white/50">
+            <button onclick="prevSlide()" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold py-2 px-6 rounded-xl transition-all active:scale-95 flex items-center gap-2">
+                <span>👈</span> 上一步
+            </button>
+            <div class="hidden sm:block text-slate-500 text-sm font-sans">
+                💡 贴心提示：按键盘左右方向键也可以切换步骤哦！
+            </div>
+            <button onclick="nextSlide()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-xl transition-all active:scale-95 flex items-center gap-2 shadow-lg shadow-indigo-600/25">
+                下一步 <span>👉</span>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        // 音效引擎控制器 (基于 Tone.js)
+        let synth;
+        function initAudio() {
+            if (!synth) {
+                // 初始化一个复音合成器，用于模拟温柔闪亮的声音
+                synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.1, decay: 0.2, sustain: 0.5, release: 0.8 }
+                }).toDestination();
+                synth.volume.value = -6; // 调小音量保护学生听力
+            }
+        }
+
+        // 播放星星闪烁音效 (琶音)
+        function playTwinkleSound() {
+            initAudio();
+            Tone.start();
+            const now = Tone.now();
+            // 温柔的琶音
+            synth.triggerAttackRelease("C5", "8n", now);
+            synth.triggerAttackRelease("E5", "8n", now + 0.15);
+            synth.triggerAttackRelease("G5", "8n", now + 0.3);
+            synth.triggerAttackRelease("C6", "4n", now + 0.45);
+        }
+
+        // 成功/匹配的提示音
+        function playSuccessSound() {
+            initAudio();
+            Tone.start();
+            const now = Tone.now();
+            synth.triggerAttackRelease("G5", "16n", now);
+            synth.triggerAttackRelease("C6", "8n", now + 0.1);
+        }
+
+        // 错误反馈音
+        function playWobbleSound() {
+            initAudio();
+            Tone.start();
+            const now = Tone.now();
+            synth.triggerAttackRelease("A4", "8n", now);
+            synth.triggerAttackRelease("Ab4", "4n", now + 0.15);
+        }
+
+        // 纸屑喷洒特效
+        function launchConfetti() {
+            confetti({
+                particleCount: 80,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+        }
+
+        // Slide 切换核心逻辑
+        let currentSlide = 1;
+        const totalSlides = 5;
+
+        function goToSlide(slideNum) {
+            if (slideNum < 1 || slideNum > totalSlides) return;
+            currentSlide = slideNum;
+
+            // 隐藏所有 slide 面板
+            document.querySelectorAll('.slide-pane').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('grid', 'flex');
+            });
+
+            // 显示当前的面板
+            const activeSlide = document.getElementById(`slide-${slideNum}`);
+            if (activeSlide) {
+                if (slideNum === 1 || slideNum === 3 || slideNum === 5) {
+                    activeSlide.classList.remove('hidden');
+                    activeSlide.classList.add('grid');
+                } else {
+                    activeSlide.classList.remove('hidden');
+                    activeSlide.classList.add('flex');
+                }
+            }
+
+            // 更新进度点状态
+            document.querySelectorAll('.nav-dot').forEach(btn => {
+                const step = parseInt(btn.getAttribute('data-slide'));
+                if (step === slideNum) {
+                    btn.className = "nav-dot w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm bg-indigo-600 text-white transition-all shadow-md scale-110";
+                } else if (step < slideNum) {
+                    btn.className = "nav-dot w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm bg-green-500 text-white transition-all shadow";
+                } else {
+                    btn.className = "nav-dot w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm bg-white text-indigo-700 hover:bg-indigo-100 transition-all border border-indigo-200";
+                }
+            });
+
+            // 每次切换时播放一个小切页反馈音
+            playTwinkleSound();
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides) {
+                goToSlide(currentSlide + 1);
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 1) {
+                goToSlide(currentSlide - 1);
+            }
+        }
+
+        // 支持键盘左右键切换
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                prevSlide();
+            }
+        });
+
+        // 幻灯片1：白天夜晚切换
+        let isNight = false;
+        function toggleDayNight() {
+            isNight = !isNight;
+            const dayBg = document.getElementById('dayBg');
+            const nightBg = document.getElementById('nightBg');
+            const btnText = document.getElementById('dayNightBtnText');
+            const windowContainer = document.getElementById('windowContainer');
+
+            if (isNight) {
+                dayBg.style.opacity = '0';
+                dayBg.style.zIndex = '0';
+                nightBg.style.opacity = '1';
+                nightBg.style.zIndex = '10';
+                btnText.innerText = "清晨阳光洒进来";
+                windowContainer.classList.remove('border-amber-900');
+                windowContainer.classList.add('border-slate-800');
+                playTwinkleSound();
+            } else {
+                dayBg.style.opacity = '1';
+                dayBg.style.zIndex = '10';
+                nightBg.style.opacity = '0';
+                nightBg.style.zIndex = '0';
+                btnText.innerText = "让夜幕降临";
+                windowContainer.classList.remove('border-slate-800');
+                windowContainer.classList.add('border-amber-900');
+            }
+        }
+
+        // 关灯遮罩控制
+        let lightsOff = false;
+        function toggleGlobalLight() {
+            lightsOff = !lightsOff;
+            const mask = document.getElementById('classroomDarkness');
+            const icon = document.getElementById('lightIcon');
+            const text = document.getElementById('lightText');
+
+            if (lightsOff) {
+                mask.style.opacity = '1';
+                mask.style.pointerEvents = 'auto';
+                icon.innerText = "💡";
+                text.innerText = "打开教室灯";
+                
+                // 自动联动：如果是关灯状态，且在第一页，就把窗外背景改为黑夜
+                if (currentSlide === 1 && !isNight) {
+                    toggleDayNight();
+                }
+            } else {
+                mask.style.opacity = '0';
+                mask.style.pointerEvents = 'none';
+                icon.innerText = "🔌";
+                text.innerText = "关掉教室灯";
+            }
+        }
+
+        // 幻灯片2：连线猜测机制
+        const correctAnswers = {
+            A: '爸爸',
+            B: '妈妈',
+            C: '自己'
+        };
+        let userGuesses = { A: null, B: null, C: null };
+
+        function checkGuess(pattern, role) {
+            const resultMsg = document.getElementById('guessResultMsg');
+            
+            // 记录用户当前选项
+            userGuesses[pattern] = role;
+
+            // 样式更新以提供良好反馈
+            const buttons = document.querySelectorAll(`.guess-btn-${pattern}`);
+            buttons.forEach(btn => {
+                if (btn.innerText.includes(role)) {
+                    // 如果猜对了
+                    if (correctAnswers[pattern] === role) {
+                        btn.className = `guess-btn-${pattern} bg-green-500 text-white font-bold py-2 px-4 rounded-xl transition-all text-sm pointer-events-none ring-4 ring-green-200`;
+                        btn.innerHTML = `🌟 猜对了！这就是“${role}”`;
+                        playSuccessSound();
+                        launchConfetti();
+                    } else {
+                        // 如果猜错了
+                        btn.className = `guess-btn-${pattern} bg-red-500 text-white font-bold py-2 px-4 rounded-xl transition-all text-sm shake-anim`;
+                        btn.innerHTML = `❌ 像不像其他家人呢？`;
+                        playWobbleSound();
+                        setTimeout(() => {
+                            btn.className = `guess-btn-${pattern} bg-${pattern === 'A' ? 'sky' : pattern === 'B' ? 'pink' : 'amber'}-600 text-white font-bold py-2 px-4 rounded-xl active:scale-95 transition-all text-sm`;
+                            btn.innerHTML = `这个是“${role}”`;
+                        }, 2000);
+                    }
+                }
+            });
+
+            // 检查是否全对
+            if (userGuesses.A === '爸爸' && userGuesses.B === '妈妈' && userGuesses.C === '自己') {
+                resultMsg.classList.remove('hidden');
+                launchConfetti();
+            }
+        }
+
+        // 幻灯片3：倾听老师朗读
+        let readingTimeout;
+        function simulateTeacherRead() {
+            const status = document.getElementById('readStatus');
+            status.innerHTML = "正在感情充沛地朗读中... 🤫 请保持绝对安静聆听哦";
+            status.classList.add('text-indigo-600', 'font-bold');
+            
+            initAudio();
+            Tone.start();
+            
+            // 播放一连串美妙背景提示音乐
+            const now = Tone.now();
+            synth.triggerAttackRelease("C4", "4n", now);
+            synth.triggerAttackRelease("G4", "4n", now + 0.5);
+            synth.triggerAttackRelease("C5", "4n", now + 1.0);
+            synth.triggerAttackRelease("E5", "2n", now + 1.5);
+
+            clearTimeout(readingTimeout);
+            readingTimeout = setTimeout(() => {
+                status.innerHTML = "朗读完毕啦！👏 孩子们听懂了吗？";
+                status.classList.remove('text-indigo-600', 'font-bold');
+                playSuccessSound();
+            }, 5000);
+        }
+
+        function selectKeyword(keyword, isCorrect) {
+            const feedback = document.getElementById('hearFeedback');
+            if (isCorrect) {
+                feedback.innerHTML = `🎉 棒极了！你听到了“<span class="text-yellow-400 font-extrabold">${keyword}</span>”，耳朵太灵巧啦！`;
+                playSuccessSound();
+                launchConfetti();
+            } else {
+                feedback.innerHTML = `🤔 呀，课文里好像没有“<span class="text-red-400 font-bold">${keyword}</span>”哦，再仔细听听。`;
+                playWobbleSound();
+            }
+        }
+
+        // 幻灯片4：互动游戏，听到词语做动作
+        let highlightInterval;
+        const lyricsSequence = [
+            { line: 'line-1', word: '星星', duration: 1500 },
+            { line: 'line-2', word: '妈妈', duration: 1500 },
+            { line: 'line-3', word: '爸爸', duration: 1500 },
+            { line: 'line-4', word: '我', duration: 1500 },
+            { line: 'line-5', word: '星星', duration: 1500 },
+            { line: 'line-6', word: null, duration: 1000 },
+            { line: 'line-7', word: '星星', duration: 1500 }
+        ];
+
+        function startAutoHighlight() {
+            // 清理上一轮循环
+            clearInterval(highlightInterval);
+            document.querySelectorAll('.slide-pane p').forEach(p => p.classList.remove('bg-yellow-200/50', 'scale-105'));
+            
+            let currentIndex = 0;
+            const gameDisplay = document.getElementById('gameCurrentKeyword');
+            const actionHint = document.getElementById('actionHint');
+
+            function runStep() {
+                if (currentIndex >= lyricsSequence.length) {
+                    clearInterval(highlightInterval);
+                    gameDisplay.innerText = "大功告成！";
+                    actionHint.innerText = "小朋友们反应速度都超级快！给最棒的自己鼓鼓掌！👏";
+                    playSuccessSound();
+                    launchConfetti();
+                    return;
+                }
+
+                // 去除之前一行的发光
+                if (currentIndex > 0) {
+                    const prevLine = document.getElementById(lyricsSequence[currentIndex - 1].line);
+                    if (prevLine) prevLine.classList.remove('bg-yellow-200/50', 'scale-105');
+                }
+
+                const currentItem = lyricsSequence[currentIndex];
+                const currentLine = document.getElementById(currentItem.line);
+                
+                if (currentLine) {
+                    currentLine.classList.add('bg-yellow-200/50', 'scale-105');
+                }
+
+                if (currentItem.word) {
+                    gameDisplay.innerText = currentItem.word;
+                    simulateActionVisual(currentItem.word);
+                } else {
+                    gameDisplay.innerText = "那样亲~";
+                }
+
+                currentIndex++;
+            }
+
+            runStep();
+            highlightInterval = setInterval(runStep, 2000);
+        }
+
+        // 手动测试点击文字
+        function testTrigger(keyword) {
+            simulateKeywordDetection(keyword);
+        }
+
+        // 仿真触发肢体指示动作
+        function simulateKeywordDetection(keyword) {
+            const gameDisplay = document.getElementById('gameCurrentKeyword');
+            gameDisplay.innerText = keyword;
+            simulateActionVisual(keyword);
+        }
+
+        function simulateActionVisual(keyword) {
+            const actionHint = document.getElementById('actionHint');
+            initAudio();
+            Tone.start();
+
+            if (keyword === '爸爸') {
+                actionHint.innerHTML = "👨 听到“爸爸”啦！大家快 <strong>👏 拍拍手！</strong>";
+                synth.triggerAttackRelease("C5", "8n");
+            } else if (keyword === '妈妈') {
+                actionHint.innerHTML = "👩 听到“妈妈”啦！大家快 <strong>🙋 举起手！</strong>";
+                synth.triggerAttackRelease("E5", "8n");
+            } else if (keyword === '我') {
+                actionHint.innerHTML = "👶 听到“我”啦！大家快 <strong>🙆 摸摸自己！</strong>";
+                synth.triggerAttackRelease("G5", "8n");
+            } else if (keyword === '星星') {
+                actionHint.innerHTML = "⭐ 听到“星星”啦！大家快 <strong>👆 指向天空！</strong>";
+                playTwinkleSound();
+            }
+        }
+
+        // 幻灯片5：无限遐想生成第四颗星星
+        function generateFourthStar(name, emoji) {
+            const placeholder = document.getElementById('starPlaceholder');
+            const starCard = document.getElementById('newFourthStar');
+            const starEmoji = document.getElementById('starEmoji');
+            const starName = document.getElementById('starName');
+
+            // 隐藏占位符
+            placeholder.classList.add('hidden');
+            
+            // 重新设置新星星参数并动画出现
+            starCard.classList.remove('hidden', 'scale-0');
+            starCard.classList.add('scale-100');
+            
+            starEmoji.innerText = emoji;
+            starName.innerText = name + '星';
+
+            playSuccessSound();
+            launchConfetti();
+        }
+
+        function generateCustomStar() {
+            const input = document.getElementById('customStarInput');
+            const customVal = input.value.trim();
+
+            if (customVal === "") {
+                input.focus();
+                return;
+            }
+
+            // 随机分配一个可爱的卡通或太空元素表情
+            const randomEmojis = ['🛸', '🤖', '🐱', '🐶', '🦄', '💝', '🚀', '👑'];
+            const chosenEmoji = randomEmojis[Math.floor(Math.random() * randomEmojis.length)];
+
+            generateFourthStar(customVal, chosenEmoji);
+            input.value = ""; // 清除输入框
+        }
+
+        // 窗口加载默认展示第一页
+        window.onload = function() {
+            goToSlide(1);
+        };
+    </script>
+</body>
+</html>
